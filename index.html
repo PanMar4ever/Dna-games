@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNA Quest: Genetics Puzzle Challenge</title>
+    
+    <!-- 
+    ╔═══════════════════════════════════════════════════════════════════════════╗
+    ║                    DNA QUEST: GENETICS PUZZLE CHALLENGE                    ║
+    ║                                                                           ║
+    ║  An interactive educational game for junior high school students          ║
+    ║  learning about DNA and Genetics.                                         ║
+    ║                                                                           ║
+    ║  TEACHER NOTES:                                                           ║
+    ║  - All editable content is in the TEACHER_CONFIG section below            ║
+    ║  - Look for comments starting with "TEACHER:" for customization points    ║
+    ║  - The game saves progress automatically to the browser                   ║
+    ║  - Works offline once loaded                                              ║
+    ╚═══════════════════════════════════════════════════════════════════════════╝
+    -->
+    
+    <style>
+        /* ═══════════════════════════════════════════════════════════════════════
+           CSS STYLES - Visual Design
+           TEACHER: You can modify colors in the :root section below
+           ═══════════════════════════════════════════════════════════════════════ */
+        
+        /* TEACHER: Change these color variables to customize the theme */
+        :root {
+            --primary-blue: #4a90d9;
+            --primary-purple: #8b5cf6;
+            --primary-green: #10b981;
+            --accent-pink: #ec4899;
+            --accent-orange: #f59e0b;
+            --dark-bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text-light: #ffffff;
+            --text-muted: #a0aec0;
+            --success: #22c55e;
+            --error: #ef4444;
+            --warning: #eab308;
+            
+            /* DNA Base Colors */
+            --adenine-color: #22c55e;
+            --thymine-color: #ef4444;
+            --cytosine-color: #3b82f6;
+            --guanine-color: #f59e0b;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #0f0f23 100%);
+            min-height: 100vh;
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+        
+        /* DNA Background Animation */
+        .dna-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        
+        .dna-strand {
+            position: absolute;
+            width: 60px;
+            height: 100%;
+            opacity: 0.1;
+        }
+        
+        .dna-strand::before,
+        .dna-strand::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            animation: dnaFloat 3s ease-in-out infinite;
+        }
+        
+        @keyframes dnaFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        /* Main Container */
+        .game-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Screen Styles */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Header */
+        .game-header {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .game-title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple), var(--primary-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+        }
+        
+        .game-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            color: white;
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(139, 92, 246, 0.4);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-light);
+            border: 2px solid var(--primary-purple);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--primary-purple);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--primary-green), #059669);
+            color: white;
+        }
+        
+        .btn-small {
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Level Selection Grid */
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .level-card {
+            background: linear-gradient(145deg, var(--card-bg), #1e3a5f);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .level-card:hover:not(.locked) {
+            transform: translateY(-5px);
+            border-color: var(--primary-purple);
+            box-shadow: 0 20px 40px rgba(139, 92, 246, 0.3);
+        }
+        
+        .level-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .level-card.locked::after {
+            content: '🔒';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+        }
+        
+        .level-card.completed {
+            border-color: var(--success);
+        }
+        
+        .level-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .level-title {
+            font-size: 1rem;
+            margin-top: 10px;
+            color: var(--text-muted);
+        }
+        
+        .level-stars {
+            margin-top: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .star {
+            color: #4a5568;
+            margin: 0 2px;
+        }
+        
+        .star.earned {
+            color: var(--accent-orange);
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+        
+        /* Game Area */
+        .game-area {
+            min-height: 500px;
+            position: relative;
+        }
+        
+        .game-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .score-display, .timer-display {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .timer-display {
+            color: var(--accent-orange);
+        }
+        
+        .timer-display.warning {
+            color: var(--error);
+            animation: pulse 0.5s ease infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Drag and Drop Zones */
+        .drag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            padding: 20px;
+            min-height: 80px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .draggable {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            border-radius: 10px;
+            cursor: grab;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            user-select: none;
+            touch-action: none;
+        }
+        
+        .draggable:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.4);
+        }
+        
+        .draggable.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .drop-zone {
+            min-width: 150px;
+            min-height: 50px;
+            padding: 15px;
+            border: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .drop-zone.drag-over {
+            border-color: var(--primary-purple);
+            background: rgba(139, 92, 246, 0.2);
+            transform: scale(1.02);
+        }
+        
+        .drop-zone.correct {
+            border-color: var(--success);
+            background: rgba(34, 197, 94, 0.2);
+            animation: correctPulse 0.5s ease;
+        }
+        
+        .drop-zone.incorrect {
+            border-color: var(--error);
+            background: rgba(239, 68, 68, 0.2);
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        /* DNA Diagram (Level 1) */
+        .dna-diagram {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+        
+        .dna-svg-container {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .dna-label-zone {
+            position: absolute;
+            padding: 10px 15px;
+            border: 2px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            min-width: 120px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Base Pair Matching (Level 2) */
+        .base-pair-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 40px;
+            padding: 30px;
+        }
+        
+        .base-column {
+            flex: 1;
+            min-width: 200px;
+            max-width: 300px;
+        }
+        
+        .base-column h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--text-muted);
+        }
+        
+        .base-item {
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 15px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .base-adenine { background: var(--adenine-color); }
+        .base-thymine { background: var(--thymine-color); }
+        .base-cytosine { background: var(--cytosine-color); }
+        .base-guanine { background: var(--guanine-color); }
+        
+        /* Sequence Steps (Level 3) */
+        .sequence-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .sequence-slot {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        
+        .sequence-number {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-purple);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .sequence-drop {
+            flex: 1;
+            min-height: 50px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        
+        /* Codon Table (Level 4) */
+        .codon-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 20px;
+        }
+        
+        .codon-chart {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .codon-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .codon-row:last-child {
+            border-bottom: none;
+        }
+        
+        .amino-sequence {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 20px;
+            min-height: 100px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+        }
+        
+        .amino-slot {
+            width: 100px;
+            height: 60px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* DNA Builder (Level 5) */
+        .dna-builder {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 30px;
+            min-height: 400px;
+        }
+        
+        .strand-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .nucleotide-slot {
+            width: 80px;
+            height: 60px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .backbone {
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(to bottom, var(--primary-blue), var(--primary-purple));
+            margin: 0 auto;
+        }
+        
+        .hydrogen-bond {
+            width: 60px;
+            height: 4px;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 5px,
+                rgba(255, 255, 255, 0.5) 5px,
+                rgba(255, 255, 255, 0.5) 10px
+            );
+        }
+        
+        /* Hint Panel */
+        .hint-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            max-width: 300px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+        
+        .hint-panel.visible {
+            transform: translateX(0);
+        }
+        
+        .hint-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        /* Completion Screen */
+        .completion-content {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .completion-stars {
+            font-size: 4rem;
+            margin: 30px 0;
+        }
+        
+        .completion-score {
+            font-size: 2rem;
+            color: var(--primary-green);
+            margin-bottom: 20px;
+        }
+        
+        .completion-message {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink));
+            border-radius: 50px;
+            font-weight: 700;
+            margin: 10px;
+            animation: badgeGlow 2s ease infinite;
+        }
+        
+        @keyframes badgeGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(245, 158, 11, 0.8); }
+        }
+        
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            animation: confettiFall 3s linear forwards;
+            z-index: 1000;
+        }
+        
+        @keyframes confettiFall {
+            to {
+                top: 100vh;
+                transform: rotate(720deg);
+            }
+        }
+        
+        /* Teacher Edit Panel */
+        .teacher-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 380px;
+            height: 100vh;
+            background: var(--card-bg);
+            border-left: 2px solid var(--primary-purple);
+            transition: right 0.3s ease;
+            z-index: 200;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .teacher-panel.open {
+            right: 0;
+        }
+        
+        .teacher-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 201;
+            padding: 10px 15px;
+            background: var(--primary-purple);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .teacher-section {
+            margin-bottom: 25px;
+        }
+        
+        .teacher-section h4 {
+            color: var(--primary-purple);
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 5px;
+        }
+        
+        .teacher-input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        .teacher-input:focus {
+            outline: none;
+            border-color: var(--primary-purple);
+        }
+        
+        .teacher-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .color-swatch {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+        
+        /* Settings Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-purple), var(--primary-green));
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+        
+        /* Sound Toggle */
+        .sound-toggle {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 10px 15px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            z-index: 100;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        /* Fullscreen Button */
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 70px;
+            padding: 10px 15px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            z-index: 100;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        /* Instructions List */
+        .instructions-list {
+            text-align: left;
+            padding: 20px;
+        }
+        
+        .instructions-list li {
+            margin: 15px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .instructions-list li::before {
+            content: '🧬';
+            position: absolute;
+            left: 0;
+        }
+        
+        /* Achievements Display */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .achievement-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            opacity: 0.5;
+            transition: all 0.3s ease;
+        }
+        
+        .achievement-card.unlocked {
+            opacity: 1;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(16, 185, 129, 0.3));
+            border: 1px solid var(--primary-purple);
+        }
+        
+        .achievement-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .achievement-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .achievement-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 2rem;
+            }
+            
+            .game-controls {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .btn {
+                padding: 12px 30px;
+                font-size: 1rem;
+            }
+            
+            .level-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .teacher-panel {
+                width: 100%;
+                right: -100%;
+            }
+            
+            .base-pair-container {
+                flex-direction: column;
+            }
+            
+            .dna-builder {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+        
+        /* Accessibility */
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        
+        :focus {
+            outline: 2px solid var(--primary-purple);
+            outline-offset: 2px;
+        }
+        
+        /* Pause Overlay */
+        .pause-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 250;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        
+        .pause-overlay.active {
+            display: flex;
+        }
+        
+        .pause-text {
+            font-size: 3rem;
+            margin-bottom: 30px;
+            color: var(--primary-purple);
+        }
+    </style>
+</head>
+<body>
+    <!-- DNA Background Animation -->
+    <div class="dna-background" aria-hidden="true">
+        <div class="dna-strand" style="left: 10%;"></div>
+        <div class="dna-strand" style="left: 30%;"></div>
+        <div class="dna-strand" style="left: 50%;"></div>
+        <div class="dna-strand" style="left: 70%;"></div>
+        <div class="dna-strand" style="left: 90%;"></div>
+    </div>
+    
+    <!-- Main Game Container -->
+    <div class="game-container">
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 1: START SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="start-screen" class="screen active">
+            <header class="game-header">
+                <h1 class="game-title">🧬 DNA Quest</h1>
+                <p class="game-subtitle">Genetics Puzzle Challenge</p>
+                <p style="color: var(--text-muted); margin-bottom: 40px;">
+                    Explore the fascinating world of DNA through interactive puzzles!
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+                    <button class="btn btn-primary" onclick="Game.showScreen('instructions-screen')">
+                        Start Adventure
+                    </button>
+                    <button class="btn btn-secondary" onclick="Game.showScreen('level-select-screen')">
+                        Continue Game
+                    </button>
+                    <button class="btn btn-secondary btn-small" onclick="Game.showAchievements()">
+                        🏆 Achievements
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Quick Stats -->
+            <div class="card" style="max-width: 500px; margin: 40px auto;">
+                <h3 style="text-align: center; margin-bottom: 20px;">📊 Your Progress</h3>
+                <div style="display: flex; justify-content: space-around; text-align: center;">
+                    <div>
+                        <div style="font-size: 2rem; color: var(--primary-purple);" id="total-stars-display">0</div>
+                        <div style="color: var(--text-muted);">Stars Earned</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; color: var(--primary-green);" id="levels-completed-display">0</div>
+                        <div style="color: var(--text-muted);">Levels Done</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; color: var(--accent-orange);" id="total-score-display">0</div>
+                        <div style="color: var(--text-muted);">Total Score</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 2: INSTRUCTIONS SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="instructions-screen" class="screen">
+            <div class="card" style="max-width: 700px; margin: 0 auto;">
+                <h2 style="text-align: center; margin-bottom: 30px;">📖 How to Play</h2>
+                
+                <ul class="instructions-list">
+                    <li><strong>Drag and Drop:</strong> Drag items to their correct positions to solve puzzles.</li>
+                    <li><strong>Score Points:</strong> Earn points for correct answers. Faster = more points!</li>
+                    <li><strong>Earn Stars:</strong> Complete levels quickly and accurately to earn up to 3 stars.</li>
+                    <li><strong>Use Hints:</strong> Stuck? Click the hint button for help (costs points).</li>
+                    <li><strong>Beat the Timer:</strong> Complete each level before time runs out!</li>
+                    <li><strong>Unlock Badges:</strong> Earn achievements as you master genetics concepts.</li>
+                </ul>
+                
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">🎯 Level Overview</h3>
+                <div style="display: grid; gap: 10px;">
+                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Level 1:</strong> DNA Structure - Label the parts of DNA
+                    </div>
+                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Level 2:</strong> Base Pairs - Match complementary bases
+                    </div>
+                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Level 3:</strong> DNA Replication - Order the steps
+                    </div>
+                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Level 4:</strong> Genetic Code - Build amino acid sequences
+                    </div>
+                    <div style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Level 5:</strong> Build DNA - Construct a complete strand
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-primary" onclick="Game.showScreen('level-select-screen')">
+                        Choose a Level
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 3: LEVEL SELECTION SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="level-select-screen" class="screen">
+            <h2 style="text-align: center; margin-bottom: 10px;">🎮 Select Level</h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 30px;">
+                Complete each level to unlock the next challenge!
+            </p>
+            
+            <div class="level-grid" id="level-grid">
+                <!-- Level cards will be generated by JavaScript -->
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-secondary" onclick="Game.showScreen('start-screen')">
+                    ← Back to Menu
+                </button>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 4: GAMEPLAY SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="gameplay-screen" class="screen">
+            <div class="game-controls">
+                <div>
+                    <span class="score-display">⭐ Score: <span id="current-score">0</span></span>
+                </div>
+                <div>
+                    <h3 id="level-title-display">Level 1</h3>
+                </div>
+                <div>
+                    <span class="timer-display" id="timer-display">⏱️ 2:00</span>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="level-progress" style="width: 0%;"></div>
+            </div>
+            
+            <div class="card">
+                <p id="level-instructions" style="text-align: center; margin-bottom: 20px; color: var(--text-muted);">
+                    Instructions will appear here
+                </p>
+                
+                <div class="game-area" id="game-area">
+                    <!-- Level content will be generated here -->
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
+                <button class="btn btn-secondary btn-small" onclick="Game.showHint()">
+                    💡 Hint
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="Game.checkAnswer()">
+                    ✓ Check Answer
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="Game.resetLevel()">
+                    🔄 Reset
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="Game.pauseGame()">
+                    ⏸️ Pause
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="Game.exitLevel()">
+                    ✕ Exit
+                </button>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 5: COMPLETION SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="completion-screen" class="screen">
+            <div class="completion-content">
+                <h2 style="font-size: 2.5rem; margin-bottom: 20px;">🎉 Level Complete!</h2>
+                
+                <div class="completion-stars" id="completion-stars">
+                    ⭐⭐⭐
+                </div>
+                
+                <div class="completion-score" id="completion-score">
+                    Score: 0
+                </div>
+                
+                <div class="completion-message" id="completion-message">
+                    Great job! You've mastered this concept.
+                </div>
+                
+                <div id="badge-earned" style="margin: 20px 0;"></div>
+                
+                <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="Game.retryLevel()">
+                        🔄 Try Again
+                    </button>
+                    <button class="btn btn-primary" onclick="Game.nextLevel()">
+                        Next Level →
+                    </button>
+                    <button class="btn btn-secondary" onclick="Game.showScreen('level-select-screen')">
+                        Level Select
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 6: ACHIEVEMENTS SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="achievements-screen" class="screen">
+            <h2 style="text-align: center; margin-bottom: 30px;">🏆 Achievements</h2>
+            
+            <div class="achievements-grid" id="achievements-grid">
+                <!-- Achievements will be generated by JavaScript -->
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-secondary" onclick="Game.showScreen('start-screen')">
+                    ← Back to Menu
+                </button>
+            </div>
+        </div>
+        
+        <!-- ═══════════════════════════════════════════════════════════════════
+             SCREEN 7: GAME COMPLETE SCREEN
+             ═══════════════════════════════════════════════════════════════════ -->
+        <div id="game-complete-screen" class="screen">
+            <div class="completion-content">
+                <h2 style="font-size: 3rem; margin-bottom: 20px;">🧬 Congratulations! 🧬</h2>
+                <p style="font-size: 1.5rem; margin-bottom: 20px;">You've completed DNA Quest!</p>
+                
+                <div class="completion-stars" style="font-size: 3rem;">
+                    🎊 🏆 🎊
+                </div>
+                
+                <div class="completion-score" id="final-total-score">
+                    Total Score: 0
+                </div>
+                
+                <div class="completion-message">
+                    You are now a Genetics Expert! Keep exploring the amazing world of DNA.
+                </div>
+                
+                <div style="margin: 30px 0;">
+                    <div class="badge">🧬 Genetics Champion 🧬</div>
+                </div>
+                
+                <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="Game.showScreen('level-select-screen')">
+                        Play Again
+                    </button>
+                    <button class="btn btn-primary" onclick="Game.showAchievements()">
+                        View Achievements
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Hint Panel -->
+    <div class="hint-panel" id="hint-panel">
+        <button class="hint-close" onclick="Game.hideHint()">×</button>
+        <h4 style="margin-bottom: 10px;">💡 Hint</h4>
+        <p id="hint-text">Hint text will appear here</p>
+    </div>
+    
+    <!-- Pause Overlay -->
+    <div class="pause-overlay" id="pause-overlay">
+        <div class="pause-text">⏸️ PAUSED</div>
+        <button class="btn btn-primary" onclick="Game.resumeGame()">
+            ▶️ Resume
+        </button>
+    </div>
+    
+    <!-- Sound Toggle -->
+    <button class="sound-toggle" id="sound-toggle" onclick="Game.toggleSound()" title="Toggle Sound">
+        🔊
+    </button>
+    
+    <!-- Fullscreen Button -->
+    <button class="fullscreen-btn" onclick="Game.toggleFullscreen()" title="Toggle Fullscreen">
+        ⛶
+    </button>
+    
+    <!-- Teacher Edit Toggle -->
+    <button class="teacher-toggle" onclick="Game.toggleTeacherPanel()">
+        🔧 Teacher Mode
+    </button>
+    
+    <!-- Teacher Edit Panel -->
+    <div class="teacher-panel" id="teacher-panel">
+        <h3 style="margin-bottom: 20px;">🔧 Teacher Settings</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+            Customize game content and settings. Changes are saved automatically.
+        </p>
+        
+        <div class="teacher-section">
+            <h4>⏱️ Timer Settings</h4>
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Level 1 Time (seconds)</label>
+            <input type="number" class="teacher-input" id="timer-level-1" value="120" onchange="Game.updateTeacherSetting('timer', 1, this.value)">
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Level 2 Time (seconds)</label>
+            <input type="number" class="teacher-input" id="timer-level-2" value="90" onchange="Game.updateTeacherSetting('timer', 2, this.value)">
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Level 3 Time (seconds)</label>
+            <input type="number" class="teacher-input" id="timer-level-3" value="90" onchange="Game.updateTeacherSetting('timer', 3, this.value)">
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Level 4 Time (seconds)</label>
+            <input type="number" class="teacher-input" id="timer-level-4" value="120" onchange="Game.updateTeacherSetting('timer', 4, this.value)">
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Level 5 Time (seconds)</label>
+            <input type="number" class="teacher-input" id="timer-level-5" value="150" onchange="Game.updateTeacherSetting('timer', 5, this.value)">
+        </div>
+        
+        <div class="teacher-section">
+            <h4>💯 Scoring</h4>
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Points per correct answer</label>
+            <input type="number" class="teacher-input" id="points-correct" value="100" onchange="Game.updateTeacherSetting('points', 'correct', this.value)">
+            <label style="font-size: 0.9rem; color: var(--text-muted);">Hint penalty</label>
+            <input type="number" class="teacher-input" id="points-hint" value="25" onchange="Game.updateTeacherSetting('points', 'hint', this.value)">
+        </div>
+        
+        <div class="teacher-section">
+            <h4>⚙️ Features</h4>
+            <div class="teacher-checkbox">
+                <input type="checkbox" id="enable-hints" checked onchange="Game.updateTeacherSetting('feature', 'hints', this.checked)">
+                <label for="enable-hints">Enable Hints</label>
+            </div>
+            <div class="teacher-checkbox">
+                <input type="checkbox" id="enable-timer" checked onchange="Game.updateTeacherSetting('feature', 'timer', this.checked)">
+                <label for="enable-timer">Enable Timer</label>
+            </div>
+            <div class="teacher-checkbox">
+                <input type="checkbox" id="enable-sound" checked onchange="Game.updateTeacherSetting('feature', 'sound', this.checked)">
+                <label for="enable-sound">Enable Sound</label>
+            </div>
+        </div>
+        
+        <div class="teacher-section">
+            <h4>🎨 Theme Colors</h4>
+            <div class="color-picker">
+                <input type="color" class="color-swatch" value="#8b5cf6" title="Primary Purple" onchange="Game.updateThemeColor('--primary-purple', this.value)">
+                <input type="color" class="color-swatch" value="#4a90d9" title="Primary Blue" onchange="Game.updateThemeColor('--primary-blue', this.value)">
+                <input type="color" class="color-swatch" value="#10b981" title="Primary Green" onchange="Game.updateThemeColor('--primary-green', this.value)">
+            </div>
+        </div>
+        
+        <div class="teacher-section">
+            <h4>📝 Edit Level 1 Labels</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">
+                Separate items with commas
+            </p>
+            <textarea class="teacher-input" id="level1-labels" rows="3" onchange="Game.updateLevelContent(1, 'labels', this.value)">Phosphate Group, Deoxyribose Sugar, Nitrogenous Base, Hydrogen Bonds, Double Helix</textarea>
+        </div>
+        
+        <div class="teacher-section">
+            <h4>📝 Edit Level 3 Steps</h4>
+            <textarea class="teacher-input" id="level3-steps" rows="4" onchange="Game.updateLevelContent(3, 'steps', this.value)">DNA unwinds and separates, Complementary bases pair up, New strands are formed, Replication is complete</textarea>
+        </div>
+        
+        <div class="teacher-section">
+            <h4>💾 Data Management</h4>
+            <button class="btn btn-small btn-secondary" style="width: 100%; margin: 5px 0;" onclick="Game.resetAllProgress()">
+                Reset All Progress
+            </button>
+            <button class="btn btn-small btn-secondary" style="width: 100%; margin: 5px 0;" onclick="Game.exportSettings()">
+                Export Settings
+            </button>
+        </div>
+        
+        <button class="btn btn-primary btn-small" style="width: 100%; margin-top: 20px;" onclick="Game.toggleTeacherPanel()">
+            Close Panel
+        </button>
+    </div>
+    
+    <!-- JavaScript Game Logic -->
+    <script>
+        /* ═══════════════════════════════════════════════════════════════════════════
+           TEACHER CONFIGURATION SECTION
+           
+           TEACHER: Edit the values below to customize the game content.
+           Each section is clearly labeled for easy modification.
+           ═══════════════════════════════════════════════════════════════════════════ */
+        
+        const TEACHER_CONFIG = {
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 1: DNA Structure Labels
+            // TEACHER: Edit these labels that students will drag to the diagram
+            // ─────────────────────────────────────────────────────────────────────
+            level1: {
+                title: "DNA Structure Puzzle",
+                instructions: "Drag each label to its correct position on the DNA diagram.",
+                labels: [
+                    { id: "phosphate", text: "Phosphate Group", correctZone: "zone-phosphate" },
+                    { id: "sugar", text: "Deoxyribose Sugar", correctZone: "zone-sugar" },
+                    { id: "base", text: "Nitrogenous Base", correctZone: "zone-base" },
+                    { id: "hydrogen", text: "Hydrogen Bonds", correctZone: "zone-hydrogen" },
+                    { id: "helix", text: "Double Helix", correctZone: "zone-helix" }
+                ],
+                hint: "The backbone of DNA is made of sugar and phosphate groups. Bases connect in the middle with hydrogen bonds.",
+                timerSeconds: 120
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 2: Base Pair Matching
+            // TEACHER: Edit the base pairs (keep the complementary pairs correct!)
+            // ─────────────────────────────────────────────────────────────────────
+            level2: {
+                title: "Base Pair Matching",
+                instructions: "Drag each base to its complementary partner. Remember: A pairs with T, C pairs with G!",
+                basePairs: [
+                    { base1: "Adenine (A)", base2: "Thymine (T)", class1: "adenine", class2: "thymine" },
+                    { base1: "Cytosine (C)", base2: "Guanine (G)", class1: "cytosine", class2: "guanine" },
+                    { base1: "Thymine (T)", base2: "Adenine (A)", class1: "thymine", class2: "adenine" },
+                    { base1: "Guanine (G)", base2: "Cytosine (C)", class1: "guanine", class2: "cytosine" }
+                ],
+                hint: "Adenine always pairs with Thymine (A-T), and Cytosine always pairs with Guanine (C-G).",
+                timerSeconds: 90
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 3: DNA Replication Sequence
+            // TEACHER: Edit the steps of DNA replication (keep them in correct order!)
+            // ─────────────────────────────────────────────────────────────────────
+            level3: {
+                title: "DNA Replication Sequencing",
+                instructions: "Drag the steps into the correct order to show how DNA replicates.",
+                steps: [
+                    { id: 1, text: "DNA unwinds and separates (helicase breaks hydrogen bonds)" },
+                    { id: 2, text: "Complementary bases pair up with each strand" },
+                    { id: 3, text: "DNA polymerase adds new nucleotides to form new strands" },
+                    { id: 4, text: "Two identical DNA molecules are formed (replication complete)" }
+                ],
+                hint: "Think about what needs to happen first: the DNA must open up before new bases can be added.",
+                timerSeconds: 90
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 4: Genetic Code / Codon Puzzle
+            // TEACHER: Edit the codons and amino acids
+            // ─────────────────────────────────────────────────────────────────────
+            level4: {
+                title: "Genetic Code Puzzle",
+                instructions: "Use the codon chart to build the correct amino acid sequence from the mRNA strand.",
+                targetSequence: ["Met", "Ser", "Leu", "Stop"],
+                mRNAStrand: "AUG-UCU-CUU-UAA",
+                codonChart: [
+                    { codon: "AUG", aminoAcid: "Met (Start)" },
+                    { codon: "UCU", aminoAcid: "Ser" },
+                    { codon: "UCC", aminoAcid: "Ser" },
+                    { codon: "CUU", aminoAcid: "Leu" },
+                    { codon: "CUA", aminoAcid: "Leu" },
+                    { codon: "GCU", aminoAcid: "Ala" },
+                    { codon: "GCA", aminoAcid: "Ala" },
+                    { codon: "UAA", aminoAcid: "Stop" },
+                    { codon: "UAG", aminoAcid: "Stop" },
+                    { codon: "UGA", aminoAcid: "Stop" }
+                ],
+                availableAminoAcids: ["Met", "Ser", "Leu", "Ala", "Stop", "Gly"],
+                hint: "Start with AUG (which codes for Methionine). Read each group of 3 letters and find the matching amino acid.",
+                timerSeconds: 120
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 5: Build the DNA Challenge
+            // TEACHER: Edit the components students need to assemble
+            // ─────────────────────────────────────────────────────────────────────
+            level5: {
+                title: "Build the DNA Challenge",
+                instructions: "Assemble a complete DNA strand by placing the correct components in order.",
+                components: [
+                    { type: "sugar", text: "🔵 Sugar", color: "#3b82f6" },
+                    { type: "phosphate", text: "🟡 Phosphate", color: "#f59e0b" },
+                    { type: "adenine", text: "🟢 A", color: "#22c55e" },
+                    { type: "thymine", text: "🔴 T", color: "#ef4444" },
+                    { type: "cytosine", text: "🔵 C", color: "#3b82f6" },
+                    { type: "guanine", text: "🟠 G", color: "#f97316" }
+                ],
+                strandPattern: [
+                    { left: "phosphate", right: "phosphate" },
+                    { left: "sugar", right: "sugar" },
+                    { left: "adenine", right: "thymine" },
+                    { left: "sugar", right: "sugar" },
+                    { left: "phosphate", right: "phosphate" },
+                    { left: "sugar", right: "sugar" },
+                    { left: "cytosine", right: "guanine" },
+                    { left: "sugar", right: "sugar" }
+                ],
+                hint: "Remember: The backbone alternates sugar-phosphate. Bases pair in the middle (A-T and C-G).",
+                timerSeconds: 150
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // ACHIEVEMENTS / BADGES
+            // TEACHER: Edit achievement names and requirements
+            // ─────────────────────────────────────────────────────────────────────
+            achievements: [
+                { id: "rookie", name: "DNA Rookie", icon: "🧬", description: "Complete your first level", requirement: "complete_1" },
+                { id: "master", name: "Gene Master", icon: "🔬", description: "Complete all 5 levels", requirement: "complete_all" },
+                { id: "expert", name: "Replication Expert", icon: "🧪", description: "Get 3 stars on Level 3", requirement: "stars_level3_3" },
+                { id: "speed", name: "Speed Demon", icon: "⚡", description: "Complete any level with 50+ seconds left", requirement: "speed_50" },
+                { id: "perfect", name: "Perfect Score", icon: "💯", description: "Get 3 stars on any level", requirement: "perfect_any" },
+                { id: "champion", name: "Genetics Champion", icon: "🏆", description: "Earn 12+ total stars", requirement: "total_stars_12" }
+            ],
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // COMPLETION MESSAGES
+            // TEACHER: Edit the encouraging messages shown after completing levels
+            // ─────────────────────────────────────────────────────────────────────
+            completionMessages: {
+                star3: [
+                    "Outstanding! You're a DNA expert! 🧬",
+                    "Perfect! Your genetics knowledge is incredible!",
+                    "Brilliant work! You've mastered this concept!"
+                ],
+                star2: [
+                    "Great job! You're getting the hang of this!",
+                    "Well done! A little more practice and you'll be perfect!",
+                    "Nice work! You understand the basics well!"
+                ],
+                star1: [
+                    "Good effort! Keep practicing to improve!",
+                    "You completed it! Try again for more stars!",
+                    "Nice try! Review the hints and try again!"
+                ]
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // SCORING SETTINGS
+            // TEACHER: Adjust point values
+            // ─────────────────────────────────────────────────────────────────────
+            scoring: {
+                correctAnswer: 100,      // Points for each correct placement
+                timeBonus: 5,            // Bonus points per second remaining
+                hintPenalty: 25,         // Points lost for using a hint
+                star3Threshold: 0.9,     // 90% score needed for 3 stars
+                star2Threshold: 0.7      // 70% score needed for 2 stars
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // FEATURE TOGGLES
+            // TEACHER: Enable/disable game features
+            // ─────────────────────────────────────────────────────────────────────
+            features: {
+                enableHints: true,
+                enableTimer: true,
+                enableSound: true,
+                enableAnimations: true
+            }
+        };
+        
+        /* ═══════════════════════════════════════════════════════════════════════════
+           GAME ENGINE
+           
+           This section contains the core game logic. Teachers generally don't need
+           to modify this section, but it's documented for those who want to.
+           ═══════════════════════════════════════════════════════════════════════════ */
+        
+        const Game = {
+            // Current game state
+            state: {
+                currentLevel: 1,
+                currentScore: 0,
+                totalScore: 0,
+                timeRemaining: 0,
+                timerInterval: null,
+                isPaused: false,
+                soundEnabled: true,
+                hintsUsed: 0,
+                correctAnswers: 0,
+                totalAnswers: 0,
+                levelProgress: {},
+                achievements: [],
+                draggedElement: null
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // INITIALIZATION
+            // ─────────────────────────────────────────────────────────────────────
+            
+            init() {
+                // Load saved progress from localStorage
+                this.loadProgress();
+                
+                // Generate level selection cards
+                this.generateLevelCards();
+                
+                // Generate achievements display
+                this.generateAchievements();
+                
+                // Update progress displays
+                this.updateProgressDisplays();
+                
+                // Load teacher settings
+                this.loadTeacherSettings();
+                
+                // Initialize sound
+                this.initSound();
+                
+                console.log("🧬 DNA Quest initialized successfully!");
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // SCREEN NAVIGATION
+            // ─────────────────────────────────────────────────────────────────────
+            
+            showScreen(screenId) {
+                // Hide all screens
+                document.querySelectorAll('.screen').forEach(screen => {
+                    screen.classList.remove('active');
+                });
+                
+                // Show requested screen
+                const targetScreen = document.getElementById(screenId);
+                if (targetScreen) {
+                    targetScreen.classList.add('active');
+                }
+                
+                // Update level cards if showing level select
+                if (screenId === 'level-select-screen') {
+                    this.generateLevelCards();
+                }
+                
+                // Update progress displays if showing start screen
+                if (screenId === 'start-screen') {
+                    this.updateProgressDisplays();
+                }
+            },
+            
+            showAchievements() {
+                this.generateAchievements();
+                this.showScreen('achievements-screen');
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL MANAGEMENT
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevelCards() {
+                const grid = document.getElementById('level-grid');
+                grid.innerHTML = '';
+                
+                const levelConfigs = [
+                    TEACHER_CONFIG.level1,
+                    TEACHER_CONFIG.level2,
+                    TEACHER_CONFIG.level3,
+                    TEACHER_CONFIG.level4,
+                    TEACHER_CONFIG.level5
+                ];
+                
+                levelConfigs.forEach((config, index) => {
+                    const levelNum = index + 1;
+                    const progress = this.state.levelProgress[levelNum] || { completed: false, stars: 0, score: 0 };
+                    const isUnlocked = levelNum === 1 || (this.state.levelProgress[levelNum - 1]?.completed);
+                    
+                    const card = document.createElement('div');
+                    card.className = `level-card ${progress.completed ? 'completed' : ''} ${!isUnlocked ? 'locked' : ''}`;
+                    card.innerHTML = `
+                        <div class="level-number">${levelNum}</div>
+                        <div class="level-title">${config.title}</div>
+                        <div class="level-stars">
+                            <span class="star ${progress.stars >= 1 ? 'earned' : ''}">★</span>
+                            <span class="star ${progress.stars >= 2 ? 'earned' : ''}">★</span>
+                            <span class="star ${progress.stars >= 3 ? 'earned' : ''}">★</span>
+                        </div>
+                        ${progress.score > 0 ? `<div style="color: var(--text-muted); margin-top: 10px; font-size: 0.9rem;">Best: ${progress.score}</div>` : ''}
+                    `;
+                    
+                    if (isUnlocked) {
+                        card.onclick = () => this.startLevel(levelNum);
+                    }
+                    
+                    grid.appendChild(card);
+                });
+            },
+            
+            startLevel(levelNum) {
+                this.state.currentLevel = levelNum;
+                this.state.currentScore = 0;
+                this.state.correctAnswers = 0;
+                this.state.totalAnswers = 0;
+                this.state.hintsUsed = 0;
+                
+                // Get level config
+                const config = TEACHER_CONFIG[`level${levelNum}`];
+                
+                // Update UI
+                document.getElementById('level-title-display').textContent = `Level ${levelNum}: ${config.title}`;
+                document.getElementById('level-instructions').textContent = config.instructions;
+                document.getElementById('current-score').textContent = '0';
+                document.getElementById('level-progress').style.width = '0%';
+                
+                // Start timer
+                this.state.timeRemaining = config.timerSeconds;
+                this.updateTimerDisplay();
+                
+                if (TEACHER_CONFIG.features.enableTimer) {
+                    this.startTimer();
+                }
+                
+                // Generate level content
+                this.generateLevelContent(levelNum);
+                
+                // Show gameplay screen
+                this.showScreen('gameplay-screen');
+                
+                // Play start sound
+                this.playSound('start');
+            },
+            
+            generateLevelContent(levelNum) {
+                const gameArea = document.getElementById('game-area');
+                
+                switch(levelNum) {
+                    case 1:
+                        this.generateLevel1(gameArea);
+                        break;
+                    case 2:
+                        this.generateLevel2(gameArea);
+                        break;
+                    case 3:
+                        this.generateLevel3(gameArea);
+                        break;
+                    case 4:
+                        this.generateLevel4(gameArea);
+                        break;
+                    case 5:
+                        this.generateLevel5(gameArea);
+                        break;
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 1: DNA Structure Puzzle
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevel1(container) {
+                const config = TEACHER_CONFIG.level1;
+                this.state.totalAnswers = config.labels.length;
+                
+                container.innerHTML = `
+                    <div class="dna-diagram">
+                        <div class="dna-svg-container">
+                            <!-- SVG DNA Diagram -->
+                            <svg viewBox="0 0 400 300" style="width: 100%; height: 100%;">
+                                <!-- DNA Double Helix Structure -->
+                                <!-- Left strand backbone -->
+                                <path d="M 80 20 Q 60 75, 80 150 Q 100 225, 80 280" 
+                                      stroke="#4a90d9" stroke-width="8" fill="none"/>
+                                <!-- Right strand backbone -->
+                                <path d="M 320 20 Q 340 75, 320 150 Q 300 225, 320 280" 
+                                      stroke="#4a90d9" stroke-width="8" fill="none"/>
+                                
+                                <!-- Base pairs (rungs) -->
+                                <line x1="95" y1="50" x2="305" y2="50" stroke="#8b5cf6" stroke-width="4"/>
+                                <line x1="85" y1="100" x2="315" y2="100" stroke="#10b981" stroke-width="4"/>
+                                <line x1="90" y1="150" x2="310" y2="150" stroke="#8b5cf6" stroke-width="4"/>
+                                <line x1="95" y1="200" x2="305" y2="200" stroke="#10b981" stroke-width="4"/>
+                                <line x1="85" y1="250" x2="315" y2="250" stroke="#8b5cf6" stroke-width="4"/>
+                                
+                                <!-- Phosphate groups (circles on backbone) -->
+                                <circle cx="80" cy="35" r="8" fill="#f59e0b"/>
+                                <circle cx="70" cy="85" r="8" fill="#f59e0b"/>
+                                <circle cx="85" cy="135" r="8" fill="#f59e0b"/>
+                                <circle cx="95" cy="185" r="8" fill="#f59e0b"/>
+                                <circle cx="85" cy="235" r="8" fill="#f59e0b"/>
+                                
+                                <!-- Sugar groups (pentagons on backbone) -->
+                                <polygon points="80,55 90,60 88,72 72,72 70,60" fill="#3b82f6"/>
+                                <polygon points="70,105 80,110 78,122 62,122 60,110" fill="#3b82f6"/>
+                                <polygon points="85,155 95,160 93,172 77,172 75,160" fill="#3b82f6"/>
+                                
+                                <!-- Base labels -->
+                                <text x="200" y="55" text-anchor="middle" fill="white" font-size="12">A─T</text>
+                                <text x="200" y="105" text-anchor="middle" fill="white" font-size="12">C─G</text>
+                                <text x="200" y="155" text-anchor="middle" fill="white" font-size="12">G─C</text>
+                                <text x="200" y="205" text-anchor="middle" fill="white" font-size="12">T─A</text>
+                                <text x="200" y="255" text-anchor="middle" fill="white" font-size="12">A─T</text>
+                            </svg>
+                            
+                            <!-- Drop zones positioned around the diagram -->
+                            <div class="dna-label-zone drop-zone" data-zone="zone-phosphate" style="top: 5%; left: 2%;">
+                                Phosphate?
+                            </div>
+                            <div class="dna-label-zone drop-zone" data-zone="zone-sugar" style="top: 25%; left: 2%;">
+                                Sugar?
+                            </div>
+                            <div class="dna-label-zone drop-zone" data-zone="zone-base" style="top: 45%; right: 2%;">
+                                Base?
+                            </div>
+                            <div class="dna-label-zone drop-zone" data-zone="zone-hydrogen" style="top: 65%; right: 2%;">
+                                Bonds?
+                            </div>
+                            <div class="dna-label-zone drop-zone" data-zone="zone-helix" style="bottom: 5%; left: 50%; transform: translateX(-50%);">
+                                Structure?
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="drag-container" id="draggables-container">
+                        ${this.shuffleArray([...config.labels]).map(label => `
+                            <div class="draggable" draggable="true" data-answer="${label.correctZone}" data-id="${label.id}">
+                                ${label.text}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                this.initDragAndDrop();
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 2: Base Pair Matching
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevel2(container) {
+                const config = TEACHER_CONFIG.level2;
+                this.state.totalAnswers = config.basePairs.length;
+                
+                // Shuffle the second column bases
+                const shuffledPairs = this.shuffleArray([...config.basePairs]);
+                
+                container.innerHTML = `
+                    <div class="base-pair-container">
+                        <div class="base-column">
+                            <h3>Drag These Bases</h3>
+                            <div id="draggables-container" class="drag-container" style="flex-direction: column;">
+                                ${shuffledPairs.map((pair, i) => `
+                                    <div class="draggable base-item base-${pair.class1}" 
+                                         draggable="true" 
+                                         data-answer="pair-${pair.base1.charAt(pair.base1.length - 2)}"
+                                         data-base="${pair.class1}">
+                                        ${pair.base1}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; font-size: 2rem;">↔️</div>
+                        
+                        <div class="base-column">
+                            <h3>To Their Partners</h3>
+                            ${config.basePairs.map((pair, i) => `
+                                <div class="drop-zone base-item" 
+                                     data-zone="pair-${pair.base2.charAt(pair.base2.length - 2)}"
+                                     style="border-color: var(--${pair.class2}-color); opacity: 0.7;">
+                                    ${pair.base2} <span style="font-size: 0.8rem; color: var(--text-muted);">← drop here</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Remember:</strong> A pairs with T, C pairs with G (and vice versa)!
+                    </div>
+                `;
+                
+                this.initDragAndDrop();
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 3: DNA Replication Sequencing
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevel3(container) {
+                const config = TEACHER_CONFIG.level3;
+                this.state.totalAnswers = config.steps.length;
+                
+                container.innerHTML = `
+                    <div class="sequence-container">
+                        ${config.steps.map((_, index) => `
+                            <div class="sequence-slot">
+                                <div class="sequence-number">${index + 1}</div>
+                                <div class="sequence-drop drop-zone" data-zone="step-${index + 1}">
+                                    Drop step ${index + 1} here
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div class="drag-container" id="draggables-container">
+                        ${this.shuffleArray([...config.steps]).map(step => `
+                            <div class="draggable" draggable="true" data-answer="step-${step.id}" style="max-width: 300px;">
+                                ${step.text}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                this.initDragAndDrop();
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 4: Genetic Code Puzzle
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevel4(container) {
+                const config = TEACHER_CONFIG.level4;
+                this.state.totalAnswers = config.targetSequence.length;
+                
+                container.innerHTML = `
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <strong>mRNA Strand:</strong>
+                        <div style="font-size: 1.5rem; font-family: monospace; margin-top: 10px; color: var(--primary-green);">
+                            ${config.mRNAStrand}
+                        </div>
+                    </div>
+                    
+                    <div class="codon-container">
+                        <div class="codon-chart">
+                            <h4 style="margin-bottom: 15px;">📋 Codon Chart</h4>
+                            ${config.codonChart.map(entry => `
+                                <div class="codon-row">
+                                    <span style="font-family: monospace; color: var(--primary-blue);">${entry.codon}</span>
+                                    <span>→</span>
+                                    <span style="color: var(--primary-green);">${entry.aminoAcid}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div>
+                            <h4 style="margin-bottom: 15px;">🧪 Build the Amino Acid Sequence</h4>
+                            <div class="amino-sequence">
+                                ${config.targetSequence.map((_, i) => `
+                                    <div class="amino-slot drop-zone" data-zone="amino-${i}">
+                                        ${i + 1}
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            <div class="drag-container" id="draggables-container" style="margin-top: 20px;">
+                                ${this.shuffleArray([...config.availableAminoAcids]).map(amino => `
+                                    <div class="draggable" draggable="true" data-amino="${amino}">
+                                        ${amino}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                this.initDragAndDropLevel4();
+            },
+            
+            initDragAndDropLevel4() {
+                const draggables = document.querySelectorAll('.draggable');
+                const dropZones = document.querySelectorAll('.drop-zone');
+                const config = TEACHER_CONFIG.level4;
+                
+                draggables.forEach(draggable => {
+                    // Mouse events
+                    draggable.addEventListener('dragstart', (e) => {
+                        draggable.classList.add('dragging');
+                        this.state.draggedElement = draggable;
+                    });
+                    
+                    draggable.addEventListener('dragend', () => {
+                        draggable.classList.remove('dragging');
+                    });
+                    
+                    // Touch events
+                    this.addTouchSupport(draggable);
+                });
+                
+                dropZones.forEach(zone => {
+                    zone.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        zone.classList.add('drag-over');
+                    });
+                    
+                    zone.addEventListener('dragleave', () => {
+                        zone.classList.remove('drag-over');
+                    });
+                    
+                    zone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        zone.classList.remove('drag-over');
+                        
+                        const dragged = this.state.draggedElement;
+                        if (!dragged) return;
+                        
+                        const amino = dragged.getAttribute('data-amino');
+                        const zoneIndex = parseInt(zone.getAttribute('data-zone').split('-')[1]);
+                        const correctAmino = config.targetSequence[zoneIndex];
+                        
+                        if (amino === correctAmino) {
+                            zone.classList.add('correct');
+                            zone.textContent = amino;
+                            zone.style.background = 'rgba(34, 197, 94, 0.3)';
+                            dragged.remove();
+                            this.handleCorrectAnswer();
+                        } else {
+                            zone.classList.add('incorrect');
+                            setTimeout(() => zone.classList.remove('incorrect'), 500);
+                            this.handleIncorrectAnswer();
+                        }
+                    });
+                });
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL 5: Build the DNA Challenge
+            // ─────────────────────────────────────────────────────────────────────
+            
+            generateLevel5(container) {
+                const config = TEACHER_CONFIG.level5;
+                this.state.totalAnswers = config.strandPattern.length * 2; // Both strands
+                
+                container.innerHTML = `
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <strong>Build a complete DNA double helix!</strong>
+                        <p style="color: var(--text-muted);">Place components correctly on both strands.</p>
+                    </div>
+                    
+                    <div class="dna-builder">
+                        <div class="strand-column">
+                            <h4>Left Strand</h4>
+                            ${config.strandPattern.map((pair, i) => `
+                                <div class="nucleotide-slot drop-zone" data-zone="left-${i}" data-correct="${pair.left}">
+                                    ${i + 1}
+                                </div>
+                                ${i < config.strandPattern.length - 1 ? '<div class="backbone"></div>' : ''}
+                            `).join('')}
+                        </div>
+                        
+                        <div style="display: flex; flex-direction: column; justify-content: space-around; padding: 20px;">
+                            ${config.strandPattern.filter((_, i) => i % 2 === 0).map(() => `
+                                <div class="hydrogen-bond"></div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="strand-column">
+                            <h4>Right Strand</h4>
+                            ${config.strandPattern.map((pair, i) => `
+                                <div class="nucleotide-slot drop-zone" data-zone="right-${i}" data-correct="${pair.right}">
+                                    ${i + 1}
+                                </div>
+                                ${i < config.strandPattern.length - 1 ? '<div class="backbone"></div>' : ''}
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="drag-container" id="draggables-container">
+                        ${this.generateLevel5Components(config)}
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                        <strong>Legend:</strong> 
+                        <span style="color: #f59e0b;">🟡 Phosphate</span> | 
+                        <span style="color: #3b82f6;">🔵 Sugar</span> | 
+                        <span style="color: #22c55e;">🟢 A</span> | 
+                        <span style="color: #ef4444;">🔴 T</span> | 
+                        <span style="color: #3b82f6;">🔵 C</span> | 
+                        <span style="color: #f97316;">🟠 G</span>
+                    </div>
+                `;
+                
+                this.initDragAndDropLevel5();
+            },
+            
+            generateLevel5Components(config) {
+                // Generate enough components for the puzzle
+                const components = [];
+                config.strandPattern.forEach(pair => {
+                    components.push({ type: pair.left });
+                    components.push({ type: pair.right });
+                });
+                
+                return this.shuffleArray(components).map((comp, i) => {
+                    const compConfig = config.components.find(c => c.type === comp.type);
+                    return `
+                        <div class="draggable" draggable="true" 
+                             data-type="${comp.type}" 
+                             style="background: ${compConfig.color}; min-width: 60px;">
+                            ${compConfig.text}
+                        </div>
+                    `;
+                }).join('');
+            },
+            
+            initDragAndDropLevel5() {
+                const draggables = document.querySelectorAll('.draggable');
+                const dropZones = document.querySelectorAll('.drop-zone');
+                
+                draggables.forEach(draggable => {
+                    draggable.addEventListener('dragstart', (e) => {
+                        draggable.classList.add('dragging');
+                        this.state.draggedElement = draggable;
+                    });
+                    
+                    draggable.addEventListener('dragend', () => {
+                        draggable.classList.remove('dragging');
+                    });
+                    
+                    this.addTouchSupport(draggable);
+                });
+                
+                dropZones.forEach(zone => {
+                    zone.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        zone.classList.add('drag-over');
+                    });
+                    
+                    zone.addEventListener('dragleave', () => {
+                        zone.classList.remove('drag-over');
+                    });
+                    
+                    zone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        zone.classList.remove('drag-over');
+                        
+                        const dragged = this.state.draggedElement;
+                        if (!dragged) return;
+                        
+                        const type = dragged.getAttribute('data-type');
+                        const correctType = zone.getAttribute('data-correct');
+                        
+                        if (type === correctType) {
+                            zone.classList.add('correct');
+                            zone.innerHTML = dragged.innerHTML;
+                            zone.style.background = dragged.style.background;
+                            zone.style.border = 'none';
+                            dragged.remove();
+                            this.handleCorrectAnswer();
+                        } else {
+                            zone.classList.add('incorrect');
+                            setTimeout(() => zone.classList.remove('incorrect'), 500);
+                            this.handleIncorrectAnswer();
+                        }
+                    });
+                });
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // DRAG AND DROP SYSTEM
+            // ─────────────────────────────────────────────────────────────────────
+            
+            initDragAndDrop() {
+                const draggables = document.querySelectorAll('.draggable');
+                const dropZones = document.querySelectorAll('.drop-zone');
+                
+                draggables.forEach(draggable => {
+                    // Mouse drag events
+                    draggable.addEventListener('dragstart', (e) => {
+                        draggable.classList.add('dragging');
+                        this.state.draggedElement = draggable;
+                        e.dataTransfer.effectAllowed = 'move';
+                    });
+                    
+                    draggable.addEventListener('dragend', () => {
+                        draggable.classList.remove('dragging');
+                    });
+                    
+                    // Touch support for mobile
+                    this.addTouchSupport(draggable);
+                });
+                
+                dropZones.forEach(zone => {
+                    zone.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        zone.classList.add('drag-over');
+                    });
+                    
+                    zone.addEventListener('dragleave', () => {
+                        zone.classList.remove('drag-over');
+                    });
+                    
+                    zone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        zone.classList.remove('drag-over');
+                        
+                        const dragged = this.state.draggedElement;
+                        if (!dragged) return;
+                        
+                        const answer = dragged.getAttribute('data-answer');
+                        const zoneId = zone.getAttribute('data-zone');
+                        
+                        if (answer === zoneId) {
+                            // Correct answer
+                            zone.classList.add('correct');
+                            zone.textContent = dragged.textContent;
+                            zone.style.borderStyle = 'solid';
+                            dragged.remove();
+                            this.handleCorrectAnswer();
+                        } else {
+                            // Incorrect answer
+                            zone.classList.add('incorrect');
+                            setTimeout(() => zone.classList.remove('incorrect'), 500);
+                            this.handleIncorrectAnswer();
+                        }
+                    });
+                });
+            },
+            
+            // Touch support for mobile devices
+            addTouchSupport(element) {
+                let touchStartX, touchStartY;
+                let clone = null;
+                
+                element.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                    
+                    // Create a clone for visual feedback
+                    clone = element.cloneNode(true);
+                    clone.style.position = 'fixed';
+                    clone.style.zIndex = '1000';
+                    clone.style.pointerEvents = 'none';
+                    clone.style.opacity = '0.8';
+                    clone.style.transform = 'scale(1.1)';
+                    document.body.appendChild(clone);
+                    
+                    this.state.draggedElement = element;
+                    element.classList.add('dragging');
+                }, { passive: false });
+                
+                element.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    if (!clone) return;
+                    
+                    const touch = e.touches[0];
+                    clone.style.left = (touch.clientX - 50) + 'px';
+                    clone.style.top = (touch.clientY - 25) + 'px';
+                    
+                    // Find drop zone under touch point
+                    clone.style.display = 'none';
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    clone.style.display = '';
+                    
+                    document.querySelectorAll('.drop-zone').forEach(zone => {
+                        zone.classList.remove('drag-over');
+                    });
+                    
+                    if (elemBelow && elemBelow.classList.contains('drop-zone')) {
+                        elemBelow.classList.add('drag-over');
+                    }
+                }, { passive: false });
+                
+                element.addEventListener('touchend', (e) => {
+                    if (clone) {
+                        clone.remove();
+                        clone = null;
+                    }
+                    
+                    element.classList.remove('dragging');
+                    
+                    // Find the drop zone
+                    const touch = e.changedTouches[0];
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    
+                    if (elemBelow && elemBelow.classList.contains('drop-zone')) {
+                        // Trigger drop event
+                        const dropEvent = new Event('drop');
+                        elemBelow.dispatchEvent(dropEvent);
+                    }
+                    
+                    document.querySelectorAll('.drop-zone').forEach(zone => {
+                        zone.classList.remove('drag-over');
+                    });
+                });
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // ANSWER HANDLING
+            // ─────────────────────────────────────────────────────────────────────
+            
+            handleCorrectAnswer() {
+                this.state.correctAnswers++;
+                this.state.currentScore += TEACHER_CONFIG.scoring.correctAnswer;
+                document.getElementById('current-score').textContent = this.state.currentScore;
+                
+                // Update progress bar
+                const progress = (this.state.correctAnswers / this.state.totalAnswers) * 100;
+                document.getElementById('level-progress').style.width = progress + '%';
+                
+                // Play sound
+                this.playSound('correct');
+                
+                // Check if level complete
+                if (this.state.correctAnswers >= this.state.totalAnswers) {
+                    this.completeLevel();
+                }
+            },
+            
+            handleIncorrectAnswer() {
+                this.playSound('incorrect');
+            },
+            
+            checkAnswer() {
+                // For levels where manual check is needed
+                const dropZones = document.querySelectorAll('.drop-zone:not(.correct)');
+                if (dropZones.length === 0) {
+                    this.completeLevel();
+                } else {
+                    // Flash remaining zones
+                    dropZones.forEach(zone => {
+                        zone.style.animation = 'pulse 0.5s ease 3';
+                        setTimeout(() => zone.style.animation = '', 1500);
+                    });
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // TIMER SYSTEM
+            // ─────────────────────────────────────────────────────────────────────
+            
+            startTimer() {
+                if (this.state.timerInterval) {
+                    clearInterval(this.state.timerInterval);
+                }
+                
+                this.state.timerInterval = setInterval(() => {
+                    if (this.state.isPaused) return;
+                    
+                    this.state.timeRemaining--;
+                    this.updateTimerDisplay();
+                    
+                    if (this.state.timeRemaining <= 30) {
+                        document.getElementById('timer-display').classList.add('warning');
+                    }
+                    
+                    if (this.state.timeRemaining <= 0) {
+                        this.timeUp();
+                    }
+                }, 1000);
+            },
+            
+            updateTimerDisplay() {
+                const minutes = Math.floor(this.state.timeRemaining / 60);
+                const seconds = this.state.timeRemaining % 60;
+                document.getElementById('timer-display').textContent = 
+                    `⏱️ ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            },
+            
+            timeUp() {
+                clearInterval(this.state.timerInterval);
+                this.playSound('timeup');
+                
+                // Complete with current progress
+                this.completeLevel();
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL COMPLETION
+            // ─────────────────────────────────────────────────────────────────────
+            
+            completeLevel() {
+                clearInterval(this.state.timerInterval);
+                
+                // Calculate time bonus
+                const timeBonus = this.state.timeRemaining * TEACHER_CONFIG.scoring.timeBonus;
+                this.state.currentScore += timeBonus;
+                
+                // Apply hint penalty
+                const hintPenalty = this.state.hintsUsed * TEACHER_CONFIG.scoring.hintPenalty;
+                this.state.currentScore = Math.max(0, this.state.currentScore - hintPenalty);
+                
+                // Calculate stars
+                const maxScore = this.state.totalAnswers * TEACHER_CONFIG.scoring.correctAnswer + 
+                                 (TEACHER_CONFIG[`level${this.state.currentLevel}`].timerSeconds * TEACHER_CONFIG.scoring.timeBonus);
+                const scoreRatio = this.state.currentScore / maxScore;
+                
+                let stars = 1;
+                if (scoreRatio >= TEACHER_CONFIG.scoring.star3Threshold) stars = 3;
+                else if (scoreRatio >= TEACHER_CONFIG.scoring.star2Threshold) stars = 2;
+                
+                // Save progress
+                const currentProgress = this.state.levelProgress[this.state.currentLevel] || {};
+                this.state.levelProgress[this.state.currentLevel] = {
+                    completed: true,
+                    stars: Math.max(currentProgress.stars || 0, stars),
+                    score: Math.max(currentProgress.score || 0, this.state.currentScore)
+                };
+                
+                this.state.totalScore += this.state.currentScore;
+                
+                // Check achievements
+                this.checkAchievements(stars);
+                
+                // Save to localStorage
+                this.saveProgress();
+                
+                // Show confetti
+                this.showConfetti();
+                
+                // Play completion sound
+                this.playSound('complete');
+                
+                // Update completion screen
+                document.getElementById('completion-stars').innerHTML = 
+                    ['⭐', '⭐', '⭐'].map((s, i) => 
+                        `<span style="opacity: ${i < stars ? '1' : '0.3'}">${s}</span>`
+                    ).join('');
+                
+                document.getElementById('completion-score').textContent = `Score: ${this.state.currentScore}`;
+                
+                const messages = TEACHER_CONFIG.completionMessages[`star${stars}`];
+                document.getElementById('completion-message').textContent = 
+                    messages[Math.floor(Math.random() * messages.length)];
+                
+                // Check if game complete
+                if (this.state.currentLevel === 5) {
+                    const allComplete = Object.keys(this.state.levelProgress).length === 5 &&
+                                       Object.values(this.state.levelProgress).every(p => p.completed);
+                    if (allComplete) {
+                        setTimeout(() => {
+                            document.getElementById('final-total-score').textContent = 
+                                `Total Score: ${this.calculateTotalScore()}`;
+                            this.showScreen('game-complete-screen');
+                        }, 2000);
+                        return;
+                    }
+                }
+                
+                // Show completion screen
+                this.showScreen('completion-screen');
+            },
+            
+            calculateTotalScore() {
+                return Object.values(this.state.levelProgress)
+                    .reduce((sum, level) => sum + (level.score || 0), 0);
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // HINTS SYSTEM
+            // ─────────────────────────────────────────────────────────────────────
+            
+            showHint() {
+                if (!TEACHER_CONFIG.features.enableHints) return;
+                
+                const config = TEACHER_CONFIG[`level${this.state.currentLevel}`];
+                document.getElementById('hint-text').textContent = config.hint;
+                document.getElementById('hint-panel').classList.add('visible');
+                
+                this.state.hintsUsed++;
+                this.playSound('hint');
+            },
+            
+            hideHint() {
+                document.getElementById('hint-panel').classList.remove('visible');
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // PAUSE/RESUME
+            // ─────────────────────────────────────────────────────────────────────
+            
+            pauseGame() {
+                this.state.isPaused = true;
+                document.getElementById('pause-overlay').classList.add('active');
+            },
+            
+            resumeGame() {
+                this.state.isPaused = false;
+                document.getElementById('pause-overlay').classList.remove('active');
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // LEVEL NAVIGATION
+            // ─────────────────────────────────────────────────────────────────────
+            
+            resetLevel() {
+                this.startLevel(this.state.currentLevel);
+            },
+            
+            retryLevel() {
+                this.startLevel(this.state.currentLevel);
+            },
+            
+            nextLevel() {
+                if (this.state.currentLevel < 5) {
+                    this.startLevel(this.state.currentLevel + 1);
+                } else {
+                    this.showScreen('level-select-screen');
+                }
+            },
+            
+            exitLevel() {
+                clearInterval(this.state.timerInterval);
+                this.showScreen('level-select-screen');
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // ACHIEVEMENTS
+            // ─────────────────────────────────────────────────────────────────────
+            
+            checkAchievements(stars) {
+                const achievements = TEACHER_CONFIG.achievements;
+                
+                achievements.forEach(achievement => {
+                    if (this.state.achievements.includes(achievement.id)) return;
+                    
+                    let earned = false;
+                    
+                    switch(achievement.requirement) {
+                        case 'complete_1':
+                            earned = Object.values(this.state.levelProgress).some(p => p.completed);
+                            break;
+                        case 'complete_all':
+                            earned = Object.keys(this.state.levelProgress).length === 5 &&
+                                    Object.values(this.state.levelProgress).every(p => p.completed);
+                            break;
+                        case 'stars_level3_3':
+                            earned = this.state.levelProgress[3]?.stars >= 3;
+                            break;
+                        case 'speed_50':
+                            earned = this.state.timeRemaining >= 50;
+                            break;
+                        case 'perfect_any':
+                            earned = stars === 3;
+                            break;
+                        case 'total_stars_12':
+                            const totalStars = Object.values(this.state.levelProgress)
+                                .reduce((sum, p) => sum + (p.stars || 0), 0);
+                            earned = totalStars >= 12;
+                            break;
+                    }
+                    
+                    if (earned) {
+                        this.state.achievements.push(achievement.id);
+                        this.showBadgeEarned(achievement);
+                    }
+                });
+            },
+            
+            showBadgeEarned(achievement) {
+                const badgeDiv = document.getElementById('badge-earned');
+                badgeDiv.innerHTML = `
+                    <div class="badge" style="animation: badgeGlow 1s ease infinite;">
+                        ${achievement.icon} ${achievement.name} Unlocked!
+                    </div>
+                `;
+            },
+            
+            generateAchievements() {
+                const grid = document.getElementById('achievements-grid');
+                grid.innerHTML = '';
+                
+                TEACHER_CONFIG.achievements.forEach(achievement => {
+                    const unlocked = this.state.achievements.includes(achievement.id);
+                    
+                    const card = document.createElement('div');
+                    card.className = `achievement-card ${unlocked ? 'unlocked' : ''}`;
+                    card.innerHTML = `
+                        <div class="achievement-icon">${achievement.icon}</div>
+                        <div class="achievement-name">${achievement.name}</div>
+                        <div class="achievement-desc">${achievement.description}</div>
+                    `;
+                    
+                    grid.appendChild(card);
+                });
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // VISUAL EFFECTS
+            // ─────────────────────────────────────────────────────────────────────
+            
+            showConfetti() {
+                const colors = ['#8b5cf6', '#4a90d9', '#10b981', '#f59e0b', '#ec4899'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 5000);
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // SOUND SYSTEM
+            // ─────────────────────────────────────────────────────────────────────
+            
+            initSound() {
+                // Create AudioContext for sound effects
+                this.audioContext = null;
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.log("Audio not supported");
+                }
+            },
+            
+            playSound(type) {
+                if (!this.state.soundEnabled || !this.audioContext || !TEACHER_CONFIG.features.enableSound) return;
+                
+                const ctx = this.audioContext;
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                
+                gainNode.gain.value = 0.1;
+                
+                switch(type) {
+                    case 'correct':
+                        oscillator.frequency.value = 523.25; // C5
+                        oscillator.type = 'sine';
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                        break;
+                    case 'incorrect':
+                        oscillator.frequency.value = 200;
+                        oscillator.type = 'sawtooth';
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                        break;
+                    case 'complete':
+                        oscillator.frequency.value = 659.25; // E5
+                        oscillator.type = 'sine';
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                        break;
+                    case 'start':
+                        oscillator.frequency.value = 440; // A4
+                        oscillator.type = 'triangle';
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                        break;
+                    default:
+                        oscillator.frequency.value = 440;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                }
+                
+                oscillator.start(ctx.currentTime);
+                oscillator.stop(ctx.currentTime + 0.5);
+            },
+            
+            toggleSound() {
+                this.state.soundEnabled = !this.state.soundEnabled;
+                document.getElementById('sound-toggle').textContent = 
+                    this.state.soundEnabled ? '🔊' : '🔇';
+                
+                // Resume audio context on user interaction
+                if (this.audioContext && this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // FULLSCREEN
+            // ─────────────────────────────────────────────────────────────────────
+            
+            toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // PROGRESS SAVING (localStorage)
+            // ─────────────────────────────────────────────────────────────────────
+            
+            saveProgress() {
+                const saveData = {
+                    levelProgress: this.state.levelProgress,
+                    achievements: this.state.achievements,
+                    totalScore: this.calculateTotalScore()
+                };
+                
+                localStorage.setItem('dnaQuest_progress', JSON.stringify(saveData));
+            },
+            
+            loadProgress() {
+                try {
+                    const saved = localStorage.getItem('dnaQuest_progress');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        this.state.levelProgress = data.levelProgress || {};
+                        this.state.achievements = data.achievements || [];
+                    }
+                } catch (e) {
+                    console.log("Could not load saved progress");
+                }
+            },
+            
+            resetAllProgress() {
+                if (confirm("Are you sure you want to reset all progress? This cannot be undone.")) {
+                    this.state.levelProgress = {};
+                    this.state.achievements = [];
+                    this.state.totalScore = 0;
+                    localStorage.removeItem('dnaQuest_progress');
+                    this.generateLevelCards();
+                    this.generateAchievements();
+                    this.updateProgressDisplays();
+                    alert("Progress reset successfully!");
+                }
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // TEACHER PANEL
+            // ─────────────────────────────────────────────────────────────────────
+            
+            toggleTeacherPanel() {
+                document.getElementById('teacher-panel').classList.toggle('open');
+            },
+            
+            updateTeacherSetting(category, key, value) {
+                switch(category) {
+                    case 'timer':
+                        TEACHER_CONFIG[`level${key}`].timerSeconds = parseInt(value);
+                        break;
+                    case 'points':
+                        TEACHER_CONFIG.scoring[key === 'correct' ? 'correctAnswer' : 'hintPenalty'] = parseInt(value);
+                        break;
+                    case 'feature':
+                        TEACHER_CONFIG.features[`enable${key.charAt(0).toUpperCase() + key.slice(1)}`] = value;
+                        break;
+                }
+                
+                this.saveTeacherSettings();
+            },
+            
+            updateThemeColor(variable, color) {
+                document.documentElement.style.setProperty(variable, color);
+                this.saveTeacherSettings();
+            },
+            
+            updateLevelContent(level, type, value) {
+                const items = value.split(',').map(item => item.trim());
+                
+                if (level === 1 && type === 'labels') {
+                    const zones = ['zone-phosphate', 'zone-sugar', 'zone-base', 'zone-hydrogen', 'zone-helix'];
+                    TEACHER_CONFIG.level1.labels = items.map((text, i) => ({
+                        id: text.toLowerCase().replace(/\s+/g, '-'),
+                        text: text,
+                        correctZone: zones[i] || zones[0]
+                    }));
+                } else if (level === 3 && type === 'steps') {
+                    TEACHER_CONFIG.level3.steps = items.map((text, i) => ({
+                        id: i + 1,
+                        text: text
+                    }));
+                }
+                
+                this.saveTeacherSettings();
+            },
+            
+            saveTeacherSettings() {
+                localStorage.setItem('dnaQuest_teacherSettings', JSON.stringify({
+                    level1Labels: TEACHER_CONFIG.level1.labels,
+                    level3Steps: TEACHER_CONFIG.level3.steps,
+                    scoring: TEACHER_CONFIG.scoring,
+                    features: TEACHER_CONFIG.features,
+                    timers: {
+                        1: TEACHER_CONFIG.level1.timerSeconds,
+                        2: TEACHER_CONFIG.level2.timerSeconds,
+                        3: TEACHER_CONFIG.level3.timerSeconds,
+                        4: TEACHER_CONFIG.level4.timerSeconds,
+                        5: TEACHER_CONFIG.level5.timerSeconds
+                    }
+                }));
+            },
+            
+            loadTeacherSettings() {
+                try {
+                    const saved = localStorage.getItem('dnaQuest_teacherSettings');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        
+                        if (data.level1Labels) TEACHER_CONFIG.level1.labels = data.level1Labels;
+                        if (data.level3Steps) TEACHER_CONFIG.level3.steps = data.level3Steps;
+                        if (data.scoring) Object.assign(TEACHER_CONFIG.scoring, data.scoring);
+                        if (data.features) Object.assign(TEACHER_CONFIG.features, data.features);
+                        if (data.timers) {
+                            for (let i = 1; i <= 5; i++) {
+                                if (data.timers[i]) TEACHER_CONFIG[`level${i}`].timerSeconds = data.timers[i];
+                            }
+                        }
+                        
+                        // Update UI
+                        for (let i = 1; i <= 5; i++) {
+                            const input = document.getElementById(`timer-level-${i}`);
+                            if (input) input.value = TEACHER_CONFIG[`level${i}`].timerSeconds;
+                        }
+                    }
+                } catch (e) {
+                    console.log("Could not load teacher settings");
+                }
+            },
+            
+            exportSettings() {
+                const settings = {
+                    TEACHER_CONFIG: TEACHER_CONFIG,
+                    progress: {
+                        levelProgress: this.state.levelProgress,
+                        achievements: this.state.achievements
+                    }
+                };
+                
+                const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dna_quest_settings.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+            
+            // ─────────────────────────────────────────────────────────────────────
+            // UTILITY FUNCTIONS
+            // ─────────────────────────────────────────────────────────────────────
+            
+            shuffleArray(array) {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            },
+            
+            updateProgressDisplays() {
+                const totalStars = Object.values(this.state.levelProgress)
+                    .reduce((sum, level) => sum + (level.stars || 0), 0);
+                const levelsCompleted = Object.values(this.state.levelProgress)
+                    .filter(level => level.completed).length;
+                const totalScore = this.calculateTotalScore();
+                
+                document.getElementById('total-stars-display').textContent = totalStars;
+                document.getElementById('levels-completed-display').textContent = levelsCompleted;
+                document.getElementById('total-score-display').textContent = totalScore;
+            }
+        };
+        
+        // ─────────────────────────────────────────────────────────────────────────
+        // INITIALIZE GAME ON PAGE LOAD
+        // ─────────────────────────────────────────────────────────────────────────
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            Game.init();
+        });
+    </script>
+</body>
+</html>
